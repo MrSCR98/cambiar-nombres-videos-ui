@@ -34,24 +34,89 @@ export const mismasHoras = (a: number[], b: number[]) =>
   a.length === b.length && a.every((h, i) => h === b[i])
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Formato de la numeración
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface FormatoNumeracion {
+  /** Cifras del contador (1-15). Con 5 → 00000 … 99999. */
+  digitos: number
+}
+
+export const MIN_DIGITOS = 1
+export const MAX_DIGITOS = 15
+export const FORMATO_POR_DEFECTO: FormatoNumeracion = { digitos: 5 }
+
+/** Minutos rápidos para aplicar a todas las horas. */
+export const MINUTOS_RAPIDOS = [0, 15, 30, 45]
+
+/** Un minuto por cada hora del día (índice = hora). Por defecto, todos a 00. */
+export const MINUTOS_POR_DEFECTO: number[] = Array.from({ length: 24 }, () => 0)
+
+export const esMinutoValido = (m: unknown): m is number => Number.isInteger(m) && (m as number) >= 0 && (m as number) <= 59
+
+export const mismosMinutos = (a: number[], b: number[]) => a.length === b.length && a.every((m, i) => m === b[i])
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Nombres
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Prefijo de numeración: "0000 00 " (contador de 4 cifras + hora de 2 cifras). */
-const RE_NUMERACION = /^(\d{4})\s(\d{2})\s+/
+// Prefijo: contador + hora y minuto → "00005 1730 "
+const RE_NUMERACION = /^(\d+)\s(\d{2})(\d{2})\s+/
 
 export const pad4 = (n: number) => n.toString().padStart(4, '0')
 export const pad2 = (n: number) => n.toString().padStart(2, '0')
+export const padContador = (n: number, digitos: number) => n.toString().padStart(digitos, '0')
 
-export function leerNumeracion(nombre: string): { contador: number; hora: number } | null {
-  const m = nombre.match(RE_NUMERACION)
-  if (!m) return null
-  return { contador: parseInt(m[1]!, 10), hora: parseInt(m[2]!, 10) }
+/** «18:44» → para mostrar en la interfaz. */
+export const horaMinuto = (h: number, m: number) => `${pad2(h)}:${pad2(m)}`
+
+export interface Numeracion {
+  contador: number
+  hora: number
+  minuto: number
+  /** Texto exacto del prefijo, incluidos los espacios finales. */
+  prefijo: string
 }
 
-export const tieneNumeracion = (nombre: string) => RE_NUMERACION.test(nombre)
+/**
+ * Lee el prefijo «00005 1730 » de un nombre. El contador se acepta con cualquier número
+ * de cifras (así no se vuelve a numerar un archivo si cambias las cifras). Una hora o un
+ * minuto imposibles (25:99) no cuentan como numeración.
+ */
+export function leerNumeracion(nombre: string): Numeracion | null {
+  const m = nombre.match(RE_NUMERACION)
+  if (!m) return null
+  const hora = parseInt(m[2]!, 10)
+  const minuto = parseInt(m[3]!, 10)
+  if (hora > 23 || minuto > 59) return null
+  return { contador: parseInt(m[1]!, 10), hora, minuto, prefijo: m[0] }
+}
 
-export const quitarNumeracion = (nombre: string) => nombre.replace(RE_NUMERACION, '')
+export const tieneNumeracion = (nombre: string) => leerNumeracion(nombre) !== null
+
+export function quitarNumeracion(nombre: string): string {
+  const n = leerNumeracion(nombre)
+  return n ? nombre.slice(n.prefijo.length) : nombre
+}
+
+/** Separa un nombre en [prefijo numérico, resto] (para resaltarlo en la vista previa). */
+export function partirNumeracion(nombre: string): [string, string] | null {
+  const n = leerNumeracion(nombre)
+  return n ? [n.prefijo, nombre.slice(n.prefijo.length)] : null
+}
+
+/** Construye el prefijo: «00005 1730 » (contador + hora y minuto). */
+export function construirPrefijo(contador: number, hora: number, minuto: number, f: FormatoNumeracion): string {
+  return `${padContador(contador, f.digitos)} ${pad2(hora)}${pad2(minuto)} `
+}
+
+/** Ejemplo del formato, p. ej. «00000 1844». */
+export function ejemploPrefijo(f: FormatoNumeracion, hora = 18, minuto = 44): string {
+  return construirPrefijo(0, hora, minuto, f).trim()
+}
+
+/** Cifras que hacen falta para escribir el contador más alto. */
+export const cifrasNecesarias = (maximo: number) => Math.max(1, maximo.toString().length)
 
 /** Extensión con el punto (".mp4"). Vacío si no tiene. */
 export function extension(nombre: string): string {
@@ -91,12 +156,15 @@ export interface EstadoCarpeta {
   ultimoContador: number
   /** Hora (00-23) del archivo con el contador más alto (-1 si no hay). */
   ultimaHora: number
+  /** Minuto (00-59) del archivo con el contador más alto (-1 si no hay). */
+  ultimoMinuto: number
 }
 
 export function analizarCarpeta(archivos: string[], extras = 0): EstadoCarpeta {
   let numerados = 0
   let ultimoContador = -1
   let ultimaHora = -1
+  let ultimoMinuto = -1
   for (const f of archivos) {
     const n = leerNumeracion(f)
     if (!n) continue
@@ -104,6 +172,7 @@ export function analizarCarpeta(archivos: string[], extras = 0): EstadoCarpeta {
     if (n.contador > ultimoContador) {
       ultimoContador = n.contador
       ultimaHora = n.hora
+      ultimoMinuto = n.minuto
     }
   }
   return {
@@ -113,6 +182,7 @@ export function analizarCarpeta(archivos: string[], extras = 0): EstadoCarpeta {
     extras,
     ultimoContador,
     ultimaHora,
+    ultimoMinuto,
   }
 }
 
@@ -281,6 +351,10 @@ export interface EntradaPlan {
   modo: ModoNumeracion
   /** Horas marcadas (se usan en el orden ascendente en el que están). */
   horas: number[]
+  /** Minuto de cada hora (índice = hora, 24 valores). */
+  minutos: number[]
+  /** Cifras del contador. */
+  formato: FormatoNumeracion
   horaInicio: number | 'auto'
   aleatorio: boolean
   semilla: number
@@ -297,7 +371,7 @@ export interface CambioPlan {
   /** true = el archivo está en la carpeta extra y se moverá a la principal. */
   extra: boolean
   key: string
-  /** Contador de 4 cifras (para ordenar). -1 si no tiene. */
+  /** Contador (para ordenar). -1 si no tiene. */
   id: number
   duplicado: boolean
 }
@@ -308,6 +382,8 @@ export interface Plan {
   errores: string[]
   /** Índices (dentro de la lista de títulos) que quedan vacíos tras limpiar. */
   titulosVacios: number[]
+  /** Cifras mínimas del contador para que quepan todos (0 si no se numera). */
+  cifrasNecesarias: number
 }
 
 // PRNG determinista: así la vista previa es estable mientras no pulses "Mezclar".
@@ -348,9 +424,10 @@ function posicionInicial(horas: number[], horaInicio: number | 'auto', ultimaHor
 }
 
 export function calcularPlan(e: EntradaPlan): Plan {
-  const { archivos, extras, modo, horas, horaInicio, aleatorio, semilla, titulos, mayusculas, excluidos } = e
+  const { archivos, extras, modo, horas, minutos, formato, horaInicio, aleatorio, semilla, titulos, mayusculas, excluidos } = e
   const errores: string[] = []
   const titulosVacios: number[] = []
+  let cifrasMin = 0
 
   const items = construirItems(archivos, extras)
   // Los de la carpeta extra siempre empiezan sin prefijo antiguo.
@@ -395,7 +472,7 @@ export function calcularPlan(e: EntradaPlan): Plan {
     }
   }
 
-  // 3) Numeración "0000 00 ". Continúa siempre desde lo que ya hay en la carpeta principal.
+  // 3) Numeración «HHMM 00000 » (hora y minuto + contador). Continúa siempre desde lo que ya hay en la carpeta principal.
   if (numera) {
     const candidatos = items
       .map((_, i) => i)
@@ -408,13 +485,22 @@ export function calcularPlan(e: EntradaPlan): Plan {
         const estado = analizarCarpeta(archivos)
         const base = modo === 'anadir' ? estado.ultimoContador : -1
         const ultimaHora = modo === 'anadir' ? estado.ultimaHora : -1
-        const orden = aleatorio ? mezclar(candidatos, semilla) : candidatos
+        const secuencia = aleatorio ? mezclar(candidatos, semilla) : candidatos
         let pos = posicionInicial(horas, horaInicio, ultimaHora)
         let contador = base + 1
-        for (const i of orden) {
-          nuevo[i] = `${pad4(contador)} ${pad2(horas[pos % horas.length]!)} ${nuevo[i]}`
+        for (const i of secuencia) {
+          const hora = horas[pos % horas.length]!
+          nuevo[i] = construirPrefijo(contador, hora, minutos[hora] ?? 0, formato) + nuevo[i]
           pos++
           contador++
+        }
+        // El último contador usado es contador - 1: ¿caben en las cifras elegidas?
+        cifrasMin = cifrasNecesarias(contador - 1)
+        if (cifrasMin > formato.digitos) {
+          const tope = 10 ** formato.digitos - 1
+          errores.push(
+            `Con ${formato.digitos} cifra${formato.digitos === 1 ? '' : 's'} el contador solo llega hasta ${tope} y hace falta llegar a ${contador - 1}. Sube las cifras del contador a ${cifrasMin} o más.`
+          )
         }
       }
     }
@@ -451,5 +537,5 @@ export function calcularPlan(e: EntradaPlan): Plan {
     )
   }
 
-  return { cambios, errores, titulosVacios }
+  return { cambios, errores, titulosVacios, cifrasNecesarias: cifrasMin }
 }

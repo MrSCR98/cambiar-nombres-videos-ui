@@ -2,7 +2,7 @@
 // WebView2 (%LOCALAPPDATA%\com.scr98.cambiar-nombres-videos-ui), no junto al .exe.
 // Si se cambia el "identifier" de tauri.conf.json, se pierden (empiezan de cero).
 
-import type { ModoNumeracion } from './renombrador'
+import { esMinutoValido, MAX_DIGITOS, MIN_DIGITOS, type ModoNumeracion } from './renombrador'
 
 /** Qué hacer con la carpeta extra: moverla a la principal o renombrar sus vídeos donde están. */
 export type ModoExtra = 'mover' | 'en-sitio'
@@ -16,6 +16,8 @@ export interface Ajustes {
   modoExtra: ModoExtra
   modo: ModoNumeracion
   horas: number[]
+  minutos: number[]
+  digitos: number
   horaInicio: number | 'auto'
   aleatorio: boolean
   cambiarTitulos: boolean
@@ -39,6 +41,12 @@ export function leerAjustes(): Partial<Ajustes> {
     if (MODOS.includes(o.modo as ModoNumeracion)) r.modo = o.modo as ModoNumeracion
     if (Array.isArray(o.horas) && o.horas.every((h) => Number.isInteger(h) && h >= 0 && h <= 23)) {
       r.horas = [...new Set(o.horas as number[])].sort((a, b) => a - b)
+    }
+    if (Array.isArray(o.minutos) && o.minutos.length === 24 && o.minutos.every(esMinutoValido)) {
+      r.minutos = o.minutos as number[]
+    }
+    if (Number.isInteger(o.digitos) && (o.digitos as number) >= MIN_DIGITOS && (o.digitos as number) <= MAX_DIGITOS) {
+      r.digitos = o.digitos as number
     }
     if (o.horaInicio === 'auto' || (Number.isInteger(o.horaInicio) && (o.horaInicio as number) >= 0 && (o.horaInicio as number) <= 23)) {
       r.horaInicio = o.horaInicio as number | 'auto'

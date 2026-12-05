@@ -4,6 +4,7 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { partirNumeracion } from '@/lib/renombrador'
 import type { ResultadoRenombrado } from '@/lib/tauri'
 import { cn } from '@/lib/utils'
 import { ArrowRight, CircleCheck, FolderInput, TriangleAlert } from 'lucide-react'
@@ -29,14 +30,14 @@ interface Props {
   onTodos: (incluir: boolean) => void
 }
 
-/** Resalta el prefijo «0000 00 » del nombre nuevo. */
+/** Resalta el prefijo numérico («00007 1844 ») del nombre nuevo. */
 function NombreNuevo({ nombre }: { nombre: string }) {
-  const m = nombre.match(/^(\d{4} \d{2} )([\s\S]*)$/)
-  if (!m) return <>{nombre}</>
+  const partes = partirNumeracion(nombre)
+  if (!partes) return <>{nombre}</>
   return (
     <>
-      <span className="rounded bg-amber-100 px-0.5 font-semibold text-amber-800">{m[1]}</span>
-      {m[2]}
+      <span className="rounded bg-amber-100 px-0.5 font-semibold text-amber-800">{partes[0]}</span>
+      {partes[1]}
     </>
   )
 }

@@ -8,16 +8,16 @@ Eliges la carpeta, marcas las horas, pegas los títulos que te devuelve la IA y 
 
 ## ⬇️ Descargar
 
-👉 [cambiar-nombres-videos-ui.exe](https://github.com/MrSCR98/cambiar-nombres-videos-ui/releases/download/1.1.1/cambiar-nombres-videos-ui.exe)
+👉 [cambiar-nombres-videos-ui.exe](https://github.com/MrSCR98/cambiar-nombres-videos-ui/releases/download/1.2.0/cambiar-nombres-videos-ui.exe)
 
 ---
 
 ## 🚀 ¿Qué hace esta aplicación?
 
-- Pone una numeración delante del nombre: `0000 00 NOMBRE.mp4` (contador + hora)
+- Pone una numeración delante del nombre: `00000 0000 NOMBRE.mp4` (contador de 5 cifras + hora y minuto; las cifras y los minutos son configurables)
 - Añade la numeración a los vídeos que no la tienen, la quita o vuelve a numerar todo
 - Continúa por el último número aunque hayas borrado los primeros
-- Te deja marcar las horas que quieres usar, con atajos rápidos (pares, impares, `00 + 15–23`, `01–14`, todas…)
+- Te deja marcar las horas que quieres usar, con atajos rápidos (pares, impares, `00 + 15–23`, `01–14`, todas…) y elegir el minuto (00 por defecto; atajos 00/15/30/45, uno manual para todas o uno distinto por hora)
 - Cambia los títulos de los vídeos con los que te devuelva la IA, en MAYÚSCULAS si quieres
 - Cuenta los títulos y te avisa si faltan o sobran
 - Marca en rojo los títulos de más de 100 caracteres para que los edites
@@ -91,7 +91,7 @@ Si un modo no tiene sentido con lo que hay en la carpeta, aparece deshabilitado.
 
 ### 4️⃣ Marcar las horas
 
-Cada vídeo recibe un contador (`0000`, `0001`, `0002`…) y una hora. El contador sube de uno en uno. La hora recorre solo las horas que marques, de menor a mayor, y al llegar a la última vuelve a la primera.
+Cada vídeo recibe un contador (`00000`, `00001`, `00002`…) y, a continuación, hora y minutos (`HHMM`). El contador sube de uno en uno. La hora recorre solo las horas que marques, de menor a mayor, y al llegar a la última vuelve a la primera.
 
 Atajos:
 
@@ -106,8 +106,17 @@ También puedes marcar o desmarcar cada hora una a una.
 
 ---
 
+### 4️⃣➕ Minutos y cifras del contador
+
+- **Minutos**: por defecto `00`. Atajos `00 · 15 · 30 · 45` y un campo «otro» (0-59) para poner el mismo minuto en todas las horas (p. ej. `44`). Con **«Minuto distinto en cada hora»** eliges el minuto de cada hora marcada.
+- **Cifras del contador**: de 1 a 9 (por defecto 5 → `00000`). Si no caben todos los vídeos (p. ej. 1 cifra y 12 vídeos) la app lo avisa y no deja aplicar hasta que subas las cifras.
+- La numeración ya existente se reconoce aunque hayas cambiado las cifras, y las horas/minutos imposibles (`2599`) no cuentan como numeración.
+
+---
+
 ### 5️⃣ Hora inicial
 
+- Sin desplegable: botón **Automática** y un botón por cada hora marcada (`18:44`). Pulsar de nuevo la hora elegida vuelve a Automática.
 - **Automática** (por defecto):
   - Si ya hay numeración, continúa desde el contador más alto + 1, con la hora siguiente a la del último
   - Si no hay ninguna, empieza en `0000` con la hora marcada más baja

@@ -21,7 +21,11 @@ import {
   analizarCarpeta,
   basesTitulos,
   calcularPlan,
+  FORMATO_POR_DEFECTO,
   FRASE_IA,
+  horaMinuto,
+  MINUTOS_POR_DEFECTO,
+  padContador,
   parsearTitulos,
   PRESETS_HORAS,
   resolverModo,
@@ -80,6 +84,8 @@ export default function Renombrador() {
   // ── Numeración ─────────────────────────────────────────────────────────────
   const [modoPedido, setModoPedido] = useState<ModoNumeracion>('anadir')
   const [horas, setHoras] = useState<number[]>(PRESETS_HORAS[0]!.horas)
+  const [minutos, setMinutos] = useState<number[]>(MINUTOS_POR_DEFECTO)
+  const [digitos, setDigitos] = useState<number>(FORMATO_POR_DEFECTO.digitos)
   const [horaInicio, setHoraInicio] = useState<number | 'auto'>('auto')
   const [aleatorio, setAleatorio] = useState(true)
   const [semilla, setSemilla] = useState(1)
@@ -170,6 +176,8 @@ export default function Renombrador() {
       const a = leerAjustes()
       if (a.modo) setModoPedido(a.modo)
       if (a.horas) setHoras(a.horas)
+      if (a.minutos) setMinutos(a.minutos)
+      if (a.digitos) setDigitos(a.digitos)
       if (a.horaInicio !== undefined) setHoraInicio(a.horaInicio)
       if (a.aleatorio !== undefined) setAleatorio(a.aleatorio)
       if (a.cambiarTitulos !== undefined) {
@@ -199,6 +207,8 @@ export default function Renombrador() {
       modoExtra,
       modo: modoPedido,
       horas,
+      minutos,
+      digitos,
       horaInicio,
       aleatorio,
       cambiarTitulos,
@@ -215,6 +225,8 @@ export default function Renombrador() {
     modoExtra,
     modoPedido,
     horas,
+    minutos,
+    digitos,
     horaInicio,
     aleatorio,
     cambiarTitulos,
@@ -281,6 +293,8 @@ export default function Renombrador() {
     borrarAjustes()
     setModoPedido('anadir')
     setHoras(PRESETS_HORAS[0]!.horas)
+    setMinutos(MINUTOS_POR_DEFECTO)
+    setDigitos(FORMATO_POR_DEFECTO.digitos)
     setHoraInicio('auto')
     setAleatorio(true)
     setCambiarTitulos(true)
@@ -324,6 +338,8 @@ export default function Renombrador() {
     extras: extrasActivos,
     modo,
     horas,
+    minutos,
+    formato: { digitos },
     horaInicio: horaInicioEf,
     aleatorio,
     semilla,
@@ -473,8 +489,8 @@ export default function Renombrador() {
               <Badge variant="secondary">{estado.numerados} numerados</Badge>
               {estado.ultimoContador >= 0 && (
                 <Badge variant="outline">
-                  Último: {estado.ultimoContador.toString().padStart(4, '0')} · hora{' '}
-                  {estado.ultimaHora.toString().padStart(2, '0')}
+                  Último: {padContador(estado.ultimoContador, digitos)} · hora{' '}
+                  {horaMinuto(estado.ultimaHora, estado.ultimoMinuto)}
                 </Badge>
               )}
             </>
@@ -581,6 +597,11 @@ export default function Renombrador() {
             estado={estado}
             horas={horas}
             onHoras={setHoras}
+            minutos={minutos}
+            onMinutos={setMinutos}
+            digitos={digitos}
+            onDigitos={setDigitos}
+            cifrasNecesarias={plan.cifrasNecesarias}
             horaInicio={horaInicioEf}
             onHoraInicio={setHoraInicio}
             aleatorio={aleatorio}
